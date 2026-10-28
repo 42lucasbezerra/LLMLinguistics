@@ -1,7 +1,10 @@
+import logging
 from dataclasses import dataclass
 
 from . import preprocessing
 from .data_loader import Document
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -41,4 +44,11 @@ def process_document(document: Document) -> ProcessedDocument:
 
 
 def process_documents(documents: list[Document]) -> list[ProcessedDocument]:
-    return [process_document(document) for document in documents]
+    """Process every document, logging progress about every tenth of the way through."""
+    step = max(1, len(documents) // 10)
+    processed = []
+    for done, document in enumerate(documents, start=1):
+        processed.append(process_document(document))
+        if done % step == 0 or done == len(documents):
+            logger.info("  processed %d/%d documents (%d%%)", done, len(documents), 100 * done // len(documents))
+    return processed

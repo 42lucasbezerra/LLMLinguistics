@@ -3,12 +3,16 @@
 See processed_document.process_document for the order: preclean -> segment -> to_words -> counts.
 """
 
+import logging
+import os
 import re
 import unicodedata
 from dataclasses import dataclass
 from functools import cache
 
 LANGUAGE = "en"
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -37,8 +41,11 @@ def preclean(messages: list[str]) -> list[str]:
 
 @cache
 def _stanza_pipeline():
+    # Harmless on Windows without Developer Mode (caching still works), but noisy on first download.
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
     import stanza
 
+    logger.info("  loading the Stanza tokenizer (first run downloads the model)...")
     return stanza.Pipeline(
         LANGUAGE,
         processors="tokenize,mwt",  # English requires mwt alongside tokenize

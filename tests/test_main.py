@@ -24,8 +24,8 @@ class OutputTests(unittest.TestCase):
         for name in DATASETS:
             (self.root / name).mkdir()
         for target, replacement in {
-            "load_documents": lambda paths: paths[0].name,
-            "process_documents": lambda name: DATASETS[name],
+            "load_documents": lambda paths: [paths[0].name],
+            "process_documents": lambda documents: DATASETS[documents[0]],
             "calculate_metrics": lambda documents: {"word_count": len(documents[0].tokens[0])},
         }.items():
             patcher = patch(f"llmlinguistics.__main__.{target}", replacement)
@@ -64,6 +64,15 @@ class OutputTests(unittest.TestCase):
             self.run_main()
 
         self.assertTrue((self.root / "output" / "metrics" / "model_a.json").exists())
+
+    def test_logs_progress_for_each_dataset(self) -> None:
+        with self.assertLogs("llmlinguistics", "INFO") as logs:
+            self.run_main("--output-dir", str(self.root / "out"))
+
+        output = "\n".join(logs.output)
+        self.assertIn("[1/2] model_a: 1 document", output)
+        self.assertIn("[2/2] model_b: 1 document", output)
+        self.assertIn("All done", output)
 
     def test_rejects_datasets_with_the_same_name(self) -> None:
         (self.root / "other" / "model_a").mkdir(parents=True)

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from llmlinguistics.preprocessing import Sentence
-from llmlinguistics.processed_document import process_document
+from llmlinguistics.processed_document import process_document, process_documents
 from llmlinguistics.data_loader import Document
 
 
@@ -40,6 +40,20 @@ class ProcessDocumentTests(unittest.TestCase):
         self.assertEqual(processed.letter_count, 17)
         self.assertEqual(processed.token_count, 6)
         self.assertEqual(processed.type_count, 5)
+
+
+class ProcessDocumentsTests(unittest.TestCase):
+    def test_logs_progress_about_every_tenth_of_the_way(self) -> None:
+        documents = [Document(Path(f"{i}.txt"), []) for i in range(20)]
+        with (
+            patch("llmlinguistics.processed_document.process_document", lambda document: document),
+            self.assertLogs("llmlinguistics.processed_document", "INFO") as logs,
+        ):
+            self.assertEqual(process_documents(documents), documents)
+
+        self.assertEqual(len(logs.output), 10)
+        self.assertIn("2/20", logs.output[0])
+        self.assertIn("20/20", logs.output[-1])
 
 
 if __name__ == "__main__":
