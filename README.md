@@ -2,6 +2,8 @@
 
 Scaffolding for analyzing human-generated and LLM-generated language datasets.
 
+(This README was written entirely by Claude Opus 5.5)
+
 ## Run
 
 Install the project in editable mode, then pass one or more dataset files or folders:
