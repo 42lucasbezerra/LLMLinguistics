@@ -6,6 +6,9 @@ average, to guess the next word knowing only the word frequencies. 0 means a sin
 repeated. The maximum, log2(types), is reached when all words are equally frequent. Higher
 values mean the probability mass is spread over more words rather than concentrated on a few
 favourites.
+
+Normalized entropy divides by that maximum, H / log2(types), giving 0 to 1: how evenly usage is
+spread over the vocabulary the text actually has, independent of how big that vocabulary is.
 """
 
 import math
@@ -19,3 +22,11 @@ def shannon_entropy(tokens: Sequence[str]) -> float:
         return math.nan
     total = len(tokens)
     return sum((count / total) * math.log2(total / count) for count in Counter(tokens).values())
+
+
+def normalized_shannon_entropy(tokens: Sequence[str]) -> float:
+    """Entropy divided by its maximum, log2(types); NaN if there are fewer than two types."""
+    types = len(set(tokens))
+    if types < 2:
+        return math.nan
+    return shannon_entropy(tokens) / math.log2(types)

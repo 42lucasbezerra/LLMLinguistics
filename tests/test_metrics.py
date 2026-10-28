@@ -6,7 +6,7 @@ from llmlinguistics.data_loader import Document
 from llmlinguistics.metrics import METRICS
 from llmlinguistics.metrics.counts import type_count, word_count
 from llmlinguistics.metrics.distinct_n import distinct_n
-from llmlinguistics.metrics.entropy import shannon_entropy
+from llmlinguistics.metrics.entropy import normalized_shannon_entropy, shannon_entropy
 from llmlinguistics.metrics.guiraud import guiraud_index
 from llmlinguistics.metrics.hapax import hapax_ratio
 from llmlinguistics.metrics.message_stats import message_statistics, summarize
@@ -125,6 +125,19 @@ class ShannonEntropyTests(unittest.TestCase):
         self.assertTrue(math.isnan(shannon_entropy([])))
 
 
+class NormalizedShannonEntropyTests(unittest.TestCase):
+    def test_uniform_distribution_is_one(self) -> None:
+        self.assertEqual(normalized_shannon_entropy(["a", "b", "c", "d"]), 1.0)
+
+    def test_divides_by_maximum_entropy(self) -> None:
+        tokens = ["a", "a", "a", "b"]
+        self.assertAlmostEqual(normalized_shannon_entropy(tokens), shannon_entropy(tokens) / 1.0)
+
+    def test_fewer_than_two_types_is_nan(self) -> None:
+        self.assertTrue(math.isnan(normalized_shannon_entropy(["a", "a"])))
+        self.assertTrue(math.isnan(normalized_shannon_entropy([])))
+
+
 class HapaxRatioTests(unittest.TestCase):
     def test_types_occurring_once_over_tokens(self) -> None:
         # "a" and "c" occur once, out of 4 tokens.
@@ -221,7 +234,7 @@ class RegisteredMetricsTests(unittest.TestCase):
                 "distinct_3",
                 "guiraud_index",
                 "mtld",
-                "shannon_entropy",
+                "normalized_shannon_entropy",
                 "hapax_ratio",
                 "zipf_slope",
                 "message_statistics",

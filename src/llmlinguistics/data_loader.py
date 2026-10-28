@@ -11,6 +11,23 @@ class Document:
     messages: list[str]
 
 
+def dataset_paths(paths: Sequence[Path]) -> list[Path]:
+    """Expand each folder that holds only subfolders into those subfolders, one dataset each.
+
+    So a folder of runs (runs/model_a/, runs/model_b/, ...) gives one dataset per run, while a
+    folder with files directly in it, or a single file, stays one dataset. Hidden entries such as
+    .DS_Store are ignored when deciding.
+    """
+    datasets: list[Path] = []
+    for path in paths:
+        children = [child for child in path.iterdir() if not child.name.startswith(".")] if path.is_dir() else []
+        if children and all(child.is_dir() for child in children):
+            datasets.extend(sorted(children))
+        else:
+            datasets.append(path)
+    return datasets
+
+
 def iter_files(paths: Sequence[Path]) -> Iterator[Path]:
     """Yield every file in the given paths, expanding folders recursively."""
     for path in paths:

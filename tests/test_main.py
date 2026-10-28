@@ -15,6 +15,8 @@ DATASETS = {
     "model_b": [make_document([[["a", "dog"]]])],
 }
 
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
 
 class OutputTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -36,19 +38,19 @@ class OutputTests(unittest.TestCase):
         with patch("builtins.print"):
             main([str(self.root / "model_a"), str(self.root / "model_b"), *args])
 
-    def test_writes_one_metrics_json_per_dataset(self) -> None:
+    def test_writes_metrics_json_into_each_dataset_folder(self) -> None:
         out_dir = self.root / "out"
         self.run_main("--output-dir", str(out_dir))
 
         for name, expected in {"model_a": {"word_count": 3}, "model_b": {"word_count": 2}}.items():
-            with open(out_dir / "metrics" / f"{name}.json", encoding="utf-8") as f:
+            with open(out_dir / name / "metrics.json", encoding="utf-8") as f:
                 self.assertEqual(json.load(f), expected)
 
-    def test_writes_one_zipf_csv_per_dataset(self) -> None:
+    def test_writes_zipf_csv_into_each_dataset_folder(self) -> None:
         out_dir = self.root / "out"
         self.run_main("--output-dir", str(out_dir))
 
-        with open(out_dir / "zipf" / "model_a.csv", newline="", encoding="utf-8") as f:
+        with open(out_dir / "model_a" / "zipf.csv", newline="", encoding="utf-8") as f:
             self.assertEqual(
                 list(csv.reader(f)),
                 [
@@ -57,13 +59,20 @@ class OutputTests(unittest.TestCase):
                     ["2", "cat", "1", str(1 / 3)],
                 ],
             )
-        self.assertTrue((out_dir / "zipf" / "model_b.csv").exists())
+        self.assertTrue((out_dir / "model_b" / "zipf.csv").exists())
+
+    def test_writes_zipf_plot_into_each_dataset_folder(self) -> None:
+        out_dir = self.root / "out"
+        self.run_main("--output-dir", str(out_dir))
+
+        for name in DATASETS:
+            self.assertEqual((out_dir / name / "zipf.png").read_bytes()[:8], PNG_SIGNATURE)
 
     def test_output_dir_defaults_to_output(self) -> None:
         with patch("llmlinguistics.__main__.DEFAULT_OUTPUT_DIR", self.root / "output"):
             self.run_main()
 
-        self.assertTrue((self.root / "output" / "metrics" / "model_a.json").exists())
+        self.assertTrue((self.root / "output" / "model_a" / "metrics.json").exists())
 
     def test_logs_progress_for_each_dataset(self) -> None:
         with self.assertLogs("llmlinguistics", "INFO") as logs:

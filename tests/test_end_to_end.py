@@ -24,10 +24,11 @@ class EndToEndTests(unittest.TestCase):
             with patch("builtins.print"):
                 main([str(root / "model_a"), "--output-dir", str(root / "out")])
 
-            with open(root / "out" / "metrics" / "model_a.json", encoding="utf-8") as f:
+            with open(root / "out" / "model_a" / "metrics.json", encoding="utf-8") as f:
                 metrics = json.load(f)
-            with open(root / "out" / "zipf" / "model_a.csv", newline="", encoding="utf-8") as f:
+            with open(root / "out" / "model_a" / "zipf.csv", newline="", encoding="utf-8") as f:
                 zipf_rows = list(csv.DictReader(f))
+            self.assertTrue((root / "out" / "model_a" / "zipf.png").exists())
 
         self.assertEqual(metrics["word_count"], 20)  # 5 + 10 + 5, punctuation excluded
         self.assertEqual(metrics["message_statistics"]["sentences_per_message"]["mean"], 3)
