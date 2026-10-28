@@ -12,24 +12,30 @@ class ProcessDocumentTests(unittest.TestCase):
         fake_steps = SimpleNamespace(
             preclean=lambda messages: [m.lower() for m in messages],
             tokenize=lambda messages: [m.split() for m in messages],
+            sentencize=lambda messages: [m.split(". ") for m in messages],
+            tokenize_sentences=lambda sentences: [[s.split() for s in m] for m in sentences],
             count_tokens_per_message=lambda tokens: [len(t) for t in tokens],
             token_lengths=lambda tokens: [len(w) for t in tokens for w in t],
             count_letters=lambda tokens: sum(len(w) for t in tokens for w in t),
             count_tokens=lambda tokens: sum(len(t) for t in tokens),
             count_types=lambda tokens: len({w for t in tokens for w in t}),
         )
-        document = Document(Path("doc.txt"), ["The cat", "the dog"])
+        document = Document(Path("doc.txt"), ["The cat. It sat", "the dog"])
 
         with patch("llmlinguistics.processed_document.preprocessing", fake_steps):
             processed = process_document(document)
 
-        self.assertEqual(processed.cleaned_messages, ["the cat", "the dog"])
-        self.assertEqual(processed.tokens, [["the", "cat"], ["the", "dog"]])
-        self.assertEqual(processed.tokens_per_message, [2, 2])
-        self.assertEqual(processed.token_lengths, [3, 3, 3, 3])
-        self.assertEqual(processed.letter_count, 12)
-        self.assertEqual(processed.token_count, 4)
-        self.assertEqual(processed.type_count, 3)
+        self.assertEqual(processed.cleaned_messages, ["the cat. it sat", "the dog"])
+        self.assertEqual(processed.tokens, [["the", "cat.", "it", "sat"], ["the", "dog"]])
+        self.assertEqual(processed.tokens_per_message, [4, 2])
+        self.assertEqual(processed.token_lengths, [3, 4, 2, 3, 3, 3])
+        self.assertEqual(processed.letter_count, 18)
+        self.assertEqual(processed.token_count, 6)
+        self.assertEqual(processed.type_count, 5)
+        self.assertEqual(processed.sentences, [["the cat", "it sat"], ["the dog"]])
+        self.assertEqual(
+            processed.sentence_tokens, [[["the", "cat"], ["it", "sat"]], [["the", "dog"]]]
+        )
 
 
 if __name__ == "__main__":

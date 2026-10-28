@@ -14,6 +14,16 @@ def tokenize(messages: list[str]) -> list[list[str]]:
     raise NotImplementedError
 
 
+def sentencize(messages: list[str]) -> list[list[str]]:
+    """Split each cleaned message into the text of its sentences."""
+    raise NotImplementedError
+
+
+def tokenize_sentences(sentences: list[list[str]]) -> list[list[list[str]]]:
+    """Split each sentence of each message into words."""
+    raise NotImplementedError
+
+
 def count_tokens_per_message(tokens: list[list[str]]) -> list[int]:
     """Number of tokens in each message."""
     raise NotImplementedError

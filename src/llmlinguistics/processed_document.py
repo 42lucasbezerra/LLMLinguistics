@@ -16,12 +16,15 @@ class ProcessedDocument:
     letter_count: int
     token_count: int
     type_count: int
+    sentences: list[list[str]]
+    sentence_tokens: list[list[list[str]]]
 
 
 def process_document(document: Document) -> ProcessedDocument:
     """Run every preprocessing step on a document and collect the results."""
     cleaned_messages = preprocessing.preclean(document.messages)
     tokens = preprocessing.tokenize(cleaned_messages)
+    sentences = preprocessing.sentencize(cleaned_messages)
     return ProcessedDocument(
         document=document,
         cleaned_messages=cleaned_messages,
@@ -31,6 +34,8 @@ def process_document(document: Document) -> ProcessedDocument:
         letter_count=preprocessing.count_letters(tokens),
         token_count=preprocessing.count_tokens(tokens),
         type_count=preprocessing.count_types(tokens),
+        sentences=sentences,
+        sentence_tokens=preprocessing.tokenize_sentences(sentences),
     )
 
 

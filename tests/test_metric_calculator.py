@@ -17,6 +17,8 @@ def make_processed_document(name: str) -> ProcessedDocument:
         letter_count=len(name),
         token_count=1,
         type_count=1,
+        sentences=[[name]],
+        sentence_tokens=[[[name]]],
     )
 
 
