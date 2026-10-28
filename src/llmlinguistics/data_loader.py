@@ -11,20 +11,21 @@ class Document:
     messages: list[str]
 
 
-def dataset_paths(paths: Sequence[Path]) -> list[Path]:
+def dataset_paths(paths: Sequence[Path]) -> list[tuple[str, Path]]:
     """Expand each folder that holds only subfolders into those subfolders, one dataset each.
 
-    So a folder of runs (runs/model_a/, runs/model_b/, ...) gives one dataset per run, while a
-    folder with files directly in it, or a single file, stays one dataset. Hidden entries such as
-    .DS_Store are ignored when deciding.
+    Returns (name, path) pairs. So a folder of runs (runs/model_a/, runs/model_b/, ...) gives one
+    dataset per run, named "runs/model_a", "runs/model_b", ..., while a folder with files directly
+    in it, or a single file, stays one dataset named after its file or folder name (without
+    extension). Hidden entries such as .DS_Store are ignored when deciding.
     """
-    datasets: list[Path] = []
+    datasets: list[tuple[str, Path]] = []
     for path in paths:
         children = [child for child in path.iterdir() if not child.name.startswith(".")] if path.is_dir() else []
         if children and all(child.is_dir() for child in children):
-            datasets.extend(sorted(children))
+            datasets.extend((f"{path.resolve().name}/{child.name}", child) for child in sorted(children))
         else:
-            datasets.append(path)
+            datasets.append((path.stem, path))
     return datasets
 
 

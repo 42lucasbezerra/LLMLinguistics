@@ -38,7 +38,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         help=(
             "One or more dataset files or folders. Each is named after its file or folder name. "
-            "A folder containing only subfolders (e.g. one per model) gives one dataset per subfolder."
+            "A folder containing only subfolders (e.g. one per model) gives one dataset per subfolder, "
+            "named <folder>/<subfolder>."
         ),
     )
     parser.add_argument(
@@ -58,8 +59,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("input path does not exist: " + ", ".join(map(str, missing_paths)))
 
     # Each dataset is named after its file or folder; names must be unique so outputs don't clash.
-    datasets = dataset_paths(args.inputs)
-    names = [path.stem for path in datasets]
+    names, datasets = zip(*dataset_paths(args.inputs))
     duplicates = sorted(name for name, count in Counter(names).items() if count > 1)
     if duplicates:
         parser.error("inputs must have distinct names, but these repeat: " + ", ".join(duplicates))

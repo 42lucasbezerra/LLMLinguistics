@@ -74,6 +74,17 @@ class OutputTests(unittest.TestCase):
 
         self.assertTrue((self.root / "output" / "model_a" / "metrics.json").exists())
 
+    def test_folder_of_subfolders_writes_into_a_folder_named_after_it(self) -> None:
+        runs = self.root / "temperature_0"
+        for name in DATASETS:
+            (runs / name).mkdir(parents=True)
+        out_dir = self.root / "out"
+        with patch("builtins.print"):
+            main([str(runs), "--output-dir", str(out_dir)])
+
+        for name in DATASETS:
+            self.assertTrue((out_dir / "temperature_0" / name / "metrics.json").exists())
+
     def test_logs_progress_for_each_dataset(self) -> None:
         with self.assertLogs("llmlinguistics", "INFO") as logs:
             self.run_main("--output-dir", str(self.root / "out"))

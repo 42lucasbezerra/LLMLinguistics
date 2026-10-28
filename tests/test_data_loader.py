@@ -31,7 +31,10 @@ class DatasetPathsTests(unittest.TestCase):
                 (root / "runs" / name / "1.txt").write_text("text", encoding="utf-8")
             (root / "runs" / ".DS_Store").write_text("", encoding="utf-8")
 
-            self.assertEqual(dataset_paths([root / "runs"]), [root / "runs" / "model_a", root / "runs" / "model_b"])
+            self.assertEqual(
+                dataset_paths([root / "runs"]),
+                [("runs/model_a", root / "runs" / "model_a"), ("runs/model_b", root / "runs" / "model_b")],
+            )
 
     def test_folders_with_files_and_single_files_stay_one_dataset(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -41,7 +44,8 @@ class DatasetPathsTests(unittest.TestCase):
             (root / "single.txt").write_text("beta", encoding="utf-8")
 
             self.assertEqual(
-                dataset_paths([root / "mixed", root / "single.txt"]), [root / "mixed", root / "single.txt"]
+                dataset_paths([root / "mixed", root / "single.txt"]),
+                [("mixed", root / "mixed"), ("single", root / "single.txt")],
             )
 
 
