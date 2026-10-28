@@ -219,3 +219,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local data (contents ignored; .gitkeep keeps the folder in the repo)
+/data/*
+!/data/.gitkeep
