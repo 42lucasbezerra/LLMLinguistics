@@ -17,11 +17,13 @@ Results are written to `outputs/` (gitignored; change it with `--output-dir`), o
 - `outputs/<dataset>/zipf.csv`: the Zipf table. Every word is listed from most to least frequent, with columns `rank, word, count, frequency` (frequency = count / total tokens). This is the data behind `zipf_slope`.
 - `outputs/<dataset>/zipf.png`: log-log plot of frequency against rank, with a dashed reference line for ideal Zipf's law (slope -1) anchored at the most frequent word.
 
-A dataset is named after its file or folder name (without extension), so input names must be distinct. A folder containing only subfolders is treated as a collection: each subfolder becomes its own dataset with its own output folder, so you can pass a whole folder of runs at once:
+A dataset is named after its file or folder name (without extension), so input names must be distinct. A folder containing only subfolders is treated as a collection: each subfolder becomes its own dataset, named `<folder>/<subfolder>`, so you can pass a whole folder of runs at once and its results stay together:
 
 ```powershell
-python -m llmlinguistics "data\AI Brown v2\AI_Brown_plain_texts"
+python -m llmlinguistics "data\AI Brown v2\AI_Brown_plain_texts_cleaned_by_temperature\temperature_0"
 ```
+
+This writes `outputs/temperature_0/<model>/` for each model. To make those per-temperature folders from the AI Brown run folders (`<model>__<temperature x 100>`), run `python scripts/group_by_temperature.py SOURCE DEST`.
 
 Each dataset gets its own set of results, so datasets can be compared side by side (see [Compare runs](#compare-runs)).
 
