@@ -1,43 +1,75 @@
 import csv
+import io
+import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import patch
 
 from llmlinguistics.__main__ import main
 from test_metrics import make_document
 
+DATASETS = {
+    "model_a": [make_document([[["the", "cat", "the"]]])],
+    "model_b": [make_document([[["a", "dog"]]])],
+}
 
-class ZipfTableOutputTests(unittest.TestCase):
+
+class OutputTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for name in DATASETS:
+            (self.root / name).mkdir()
+        for target, replacement in {
+            "load_documents": lambda paths: paths[0].name,
+            "process_documents": lambda name: DATASETS[name],
+            "calculate_metrics": lambda documents: {"word_count": len(documents[0].tokens[0])},
+        }.items():
+            patcher = patch(f"llmlinguistics.__main__.{target}", replacement)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_main(self, *args: str) -> None:
+        with patch("builtins.print"):
+            main([str(self.root / "model_a"), str(self.root / "model_b"), *args])
+
+    def test_writes_one_metrics_json_per_dataset(self) -> None:
+        out_dir = self.root / "out"
+        self.run_main("--output-dir", str(out_dir))
+
+        for name, expected in {"model_a": {"word_count": 3}, "model_b": {"word_count": 2}}.items():
+            with open(out_dir / "metrics" / f"{name}.json", encoding="utf-8") as f:
+                self.assertEqual(json.load(f), expected)
+
     def test_writes_one_zipf_csv_per_dataset(self) -> None:
-        datasets = {
-            "model_a": [make_document([[["the", "cat", "the"]]])],
-            "model_b": [make_document([[["a", "dog"]]])],
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for name in datasets:
-                (root / name).mkdir()
-            out_dir = root / "zipf"
+        out_dir = self.root / "out"
+        self.run_main("--output-dir", str(out_dir))
 
-            with (
-                patch("llmlinguistics.__main__.load_documents", lambda paths: paths[0].name),
-                patch("llmlinguistics.__main__.process_documents", lambda name: datasets[name]),
-                patch("llmlinguistics.__main__.calculate_metrics", lambda documents: {}),
-                patch("builtins.print"),
-            ):
-                main([str(root / "model_a"), str(root / "model_b"), "--zipf-dir", str(out_dir)])
+        with open(out_dir / "zipf" / "model_a.csv", newline="", encoding="utf-8") as f:
+            self.assertEqual(
+                list(csv.reader(f)),
+                [
+                    ["rank", "word", "count", "frequency"],
+                    ["1", "the", "2", str(2 / 3)],
+                    ["2", "cat", "1", str(1 / 3)],
+                ],
+            )
+        self.assertTrue((out_dir / "zipf" / "model_b.csv").exists())
 
-            with open(out_dir / "model_a.csv", newline="", encoding="utf-8") as f:
-                self.assertEqual(
-                    list(csv.reader(f)),
-                    [
-                        ["rank", "word", "count", "frequency"],
-                        ["1", "the", "2", str(2 / 3)],
-                        ["2", "cat", "1", str(1 / 3)],
-                    ],
-                )
-            self.assertTrue((out_dir / "model_b.csv").exists())
+    def test_output_dir_defaults_to_output(self) -> None:
+        with patch("llmlinguistics.__main__.DEFAULT_OUTPUT_DIR", self.root / "output"):
+            self.run_main()
+
+        self.assertTrue((self.root / "output" / "metrics" / "model_a.json").exists())
+
+    def test_rejects_datasets_with_the_same_name(self) -> None:
+        (self.root / "other" / "model_a").mkdir(parents=True)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main([str(self.root / "model_a"), str(self.root / "other" / "model_a"), "--output-dir", str(self.root / "out")])
+        self.assertFalse((self.root / "out").exists())
 
 
 if __name__ == "__main__":
