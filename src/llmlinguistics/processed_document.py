@@ -23,8 +23,9 @@ class ProcessedDocument:
 def process_document(document: Document) -> ProcessedDocument:
     """Run every preprocessing step on a document and collect the results."""
     cleaned_messages = preprocessing.preclean(document.messages)
-    tokens = preprocessing.tokenize(cleaned_messages)
-    sentences = preprocessing.sentencize(cleaned_messages)
+    segmented = preprocessing.to_words(preprocessing.segment(cleaned_messages))
+    sentence_tokens = [[sentence.tokens for sentence in message] for message in segmented]
+    tokens = [[token for sentence in message for token in sentence] for message in sentence_tokens]
     return ProcessedDocument(
         document=document,
         cleaned_messages=cleaned_messages,
@@ -34,8 +35,8 @@ def process_document(document: Document) -> ProcessedDocument:
         letter_count=preprocessing.count_letters(tokens),
         token_count=preprocessing.count_tokens(tokens),
         type_count=preprocessing.count_types(tokens),
-        sentences=sentences,
-        sentence_tokens=preprocessing.tokenize_sentences(sentences),
+        sentences=[[sentence.text for sentence in message] for message in segmented],
+        sentence_tokens=sentence_tokens,
     )
 
 

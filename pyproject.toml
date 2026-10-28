@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A framework for linguistic analysis of human- and LLM-generated datasets"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["stanza"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

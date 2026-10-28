@@ -11,7 +11,7 @@ from .metric_calculator import calculate_metrics
 from .metrics.base import all_tokens
 from .metrics.zipf import zipf_table
 
-DEFAULT_OUTPUT_DIR = Path("output")
+DEFAULT_OUTPUT_DIR = Path("outputs")
 
 
 def write_zipf_table(rows: list[dict[str, object]], path: Path) -> None:
