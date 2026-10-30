@@ -6,6 +6,7 @@ from unittest.mock import patch
 from llmlinguistics.preprocessing import Sentence
 from llmlinguistics.processed_document import process_document, process_documents
 from llmlinguistics.data_loader import Document
+from test_metrics import make_document
 
 
 class ProcessDocumentTests(unittest.TestCase):
@@ -54,6 +55,54 @@ class ProcessDocumentsTests(unittest.TestCase):
         self.assertEqual(len(logs.output), 10)
         self.assertIn("2/20", logs.output[0])
         self.assertIn("20/20", logs.output[-1])
+
+
+class MaxTokensTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.documents = [
+            make_document([[["a", "b"], ["c", "d"]], [["e"]]]),
+            make_document([[["f", "g"]]]),
+        ]
+        self.processed = []
+
+        def fake_process_document(document):
+            self.processed.append(document)
+            return document
+
+        patcher = patch("llmlinguistics.processed_document.process_document", fake_process_document)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_leaves_a_dataset_within_the_limit_unchanged(self) -> None:
+        self.assertEqual(process_documents(self.documents, 8), self.documents)
+        self.assertEqual(process_documents(self.documents, 100), self.documents)
+
+    def test_stops_processing_once_the_limit_is_reached(self) -> None:
+        process_documents(self.documents, 5)
+
+        self.assertEqual(self.processed, self.documents[:1])
+
+    def test_cuts_mid_sentence_and_updates_derived_values(self) -> None:
+        [document] = process_documents(self.documents, 3)
+
+        self.assertEqual(document.tokens, [["a", "b", "c"]])
+        self.assertEqual(document.sentence_tokens, [[["a", "b"], ["c"]]])
+        self.assertEqual(document.sentences, [["a b", "c d"]])
+        self.assertEqual(document.cleaned_messages, ["a b c d"])
+        self.assertEqual(document.tokens_per_message, [3])
+        self.assertEqual(document.token_count, 3)
+        self.assertEqual(document.type_count, 3)
+        self.assertEqual(document.letter_count, 3)
+
+    def test_stops_at_a_message_boundary_without_an_empty_message(self) -> None:
+        [document] = process_documents(self.documents, 4)
+
+        self.assertEqual(document.tokens, [["a", "b", "c", "d"]])
+
+    def test_limit_carries_across_documents(self) -> None:
+        documents = process_documents(self.documents, 6)
+
+        self.assertEqual([d.tokens for d in documents], [[["a", "b", "c", "d"], ["e"]], [["f"]]])
 
 
 if __name__ == "__main__":

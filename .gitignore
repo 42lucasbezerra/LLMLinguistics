@@ -228,3 +228,4 @@ __marimo__/
 outputs/
 !/outputs/.gitkeep
 /comparison/
+scripts/run_temperatures.bat

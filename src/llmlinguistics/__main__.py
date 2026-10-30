@@ -15,6 +15,8 @@ from .metrics.zipf import zipf_slope, zipf_table
 from .plotting import plot_zipf
 
 DEFAULT_OUTPUT_DIR = Path("outputs")
+# The smallest temperature_0 dataset (brown_chat_gpt-4-turbo), so every model there is compared at the same size.
+DEFAULT_MAX_TOKENS = 300000
 
 logger = logging.getLogger("llmlinguistics")
 
@@ -50,9 +52,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"zipf.csv and zipf.png (default: {DEFAULT_OUTPUT_DIR})."
         ),
     )
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=DEFAULT_MAX_TOKENS,
+        help=(
+            "Analyse only each dataset's first N word tokens, so length-sensitive metrics are comparable "
+            f"(default: {DEFAULT_MAX_TOKENS})."
+        ),
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     output_dir = args.output_dir or DEFAULT_OUTPUT_DIR
+    if args.max_tokens < 1:
+        parser.error("--max-tokens must be at least 1")
 
     missing_paths = [path for path in args.inputs if not path.exists()]
     if missing_paths:
@@ -73,7 +86,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dataset_dir.mkdir(parents=True, exist_ok=True)
         documents = load_documents([path])
         logger.info("[%d/%d] %s: %d document(s)", index, len(names), name, len(documents))
-        processed_documents = process_documents(documents)
+        processed_documents = process_documents(documents, args.max_tokens)
 
         logger.info("  calculating metrics...")
         results = calculate_metrics(processed_documents)

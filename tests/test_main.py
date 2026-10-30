@@ -26,11 +26,11 @@ class OutputTests(unittest.TestCase):
         for name in DATASETS:
             (self.root / name).mkdir()
         for target, replacement in {
-            "load_documents": lambda paths: [paths[0].name],
-            "process_documents": lambda documents: DATASETS[documents[0]],
-            "calculate_metrics": lambda documents: {"word_count": len(documents[0].tokens[0])},
+            "llmlinguistics.__main__.load_documents": lambda paths: DATASETS[paths[0].name],
+            "llmlinguistics.processed_document.process_document": lambda document: document,
+            "llmlinguistics.__main__.calculate_metrics": lambda documents: {"word_count": len(documents[0].tokens[0])},
         }.items():
-            patcher = patch(f"llmlinguistics.__main__.{target}", replacement)
+            patcher = patch(target, replacement)
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -67,6 +67,20 @@ class OutputTests(unittest.TestCase):
 
         for name in DATASETS:
             self.assertEqual((out_dir / name / "zipf.png").read_bytes()[:8], PNG_SIGNATURE)
+
+    def test_max_tokens_limits_metrics_and_zipf_table(self) -> None:
+        out_dir = self.root / "out"
+        self.run_main("--output-dir", str(out_dir), "--max-tokens", "2")
+
+        with open(out_dir / "model_a" / "metrics.json", encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"word_count": 2})
+        with open(out_dir / "model_a" / "zipf.csv", newline="", encoding="utf-8") as f:
+            self.assertEqual([row[1] for row in csv.reader(f)], ["word", "cat", "the"])
+
+    def test_rejects_max_tokens_below_one(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.run_main("--output-dir", str(self.root / "out"), "--max-tokens", "0")
+        self.assertFalse((self.root / "out").exists())
 
     def test_output_dir_defaults_to_output(self) -> None:
         with patch("llmlinguistics.__main__.DEFAULT_OUTPUT_DIR", self.root / "output"):

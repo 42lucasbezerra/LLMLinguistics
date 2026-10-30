@@ -29,6 +29,8 @@ This writes `outputs/temperature_0/<model>/` for each model. To make those per-t
 
 Each dataset gets its own set of results, so datasets can be compared side by side (see [Compare runs](#compare-runs)).
 
+Many metrics depend on text length, so only each dataset's first `--max-tokens` word tokens are analysed, in file order. The default is 300,000.
+
 ## Compare runs
 
 Once several datasets have results, compare them all at once:
